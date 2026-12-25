@@ -114,10 +114,10 @@ public final class FloatingNavigationBar {
 
     /**
      * Gives {@code panel} a glass background with the look set on the Navigation bar page, blurring
-     * {@code source} (a view behind it, never one of its ancestors).
+     * {@code source} (a view behind it, never one of its ancestors) over the page colour {@code page}.
      */
-    public static void glassPanel(View panel, View source, int fill) {
-        final GlassPanel glass = new GlassPanel(panel, source, fill);
+    public static void glassPanel(View panel, View source, int fill, int page) {
+        final GlassPanel glass = new GlassPanel(panel, source, fill, page);
         panel.setBackground(glass);
         panel.setElevation(0f); // the glass draws its own shadow and edge
         panel.addOnAttachStateChangeListener(glass);
@@ -130,6 +130,8 @@ public final class FloatingNavigationBar {
     private static final class GlassPanel extends Drawable
             implements ViewTreeObserver.OnPreDrawListener, View.OnAttachStateChangeListener {
 
+        private static final int PANEL_MIN_OPACITY_PERCENT = 50;
+
         private final View panel;
 
         private final View source;
@@ -138,18 +140,22 @@ public final class FloatingNavigationBar {
 
         private ViewTreeObserver observer;
 
-        GlassPanel(View panel, View source, int fill) {
+        GlassPanel(View panel, View source, int fill, int page) {
             this.panel = panel;
             this.source = source;
             final Context context = panel.getContext();
             this.surface = new GlassSurface(context, GlassSetting.blurStrengthDp(context));
             this.surface.setEdgeStrength(GlassConfig.fraction(FloatingBarSetting.EDGE.value(context)));
             this.surface.setTint(new ColorDrawable(fill));
-            this.surface.setTintAlpha(GlassSetting.tintAlpha(context));
-            this.surface.setTintColor(GlassChoice.TINT.read(context));
+            this.surface.setBackdropColor(page);
+            // The text on a panel keeps the app's colours, so the tint follows the app's theme (never the
+            // bar's Light or Dark choice) and stays solid enough to read numbers over a list.
+            this.surface.setTintAlpha(Math.max(GlassSetting.tintAlpha(context),
+                    GlassSetting.tintAlpha(PANEL_MIN_OPACITY_PERCENT)));
             this.surface.setRoundEnds(GlassChoice.hasRoundEnds(context));
             this.surface.setRefraction(GlassSetting.refraction(context));
-            this.surface.setSheen(GlassSetting.SHINE.read(context), GlassSetting.GRAIN.read(context));
+            // No shine: made for a small bar, it turns into a grey gradient on a large panel.
+            this.surface.setSheen(0, GlassSetting.GRAIN.read(context));
         }
 
         @Override
@@ -170,7 +176,6 @@ public final class FloatingNavigationBar {
         @Override
         public void onViewAttachedToWindow(View view) {
             onViewDetachedFromWindow(view);
-            this.surface.resolveBackdropColor(view);
             this.observer = view.getViewTreeObserver();
             this.observer.addOnPreDrawListener(this);
         }

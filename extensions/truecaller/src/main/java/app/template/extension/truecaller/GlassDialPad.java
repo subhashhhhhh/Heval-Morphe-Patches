@@ -39,7 +39,7 @@ final class GlassDialPad {
 
     private static final int DARK_KEY = 0x1CFFFFFF;
 
-    private static final int LIGHT_KEY = 0xD1FFFFFF;
+    private static final int LIGHT_KEY = 0x12000000;
 
     /** Flat call green; white on it has a contrast above 4.5:1. */
     private static final int CALL_GREEN = 0xFF1B7A44;
@@ -98,7 +98,11 @@ final class GlassDialPad {
         }
         final int fill = DialerInsetFill.themeColor(context, "tcx_backgroundTertiary",
                 dark ? 0xFF202124 : 0xFFFFFFFF);
-        FloatingNavigationBar.glassPanel(sheet, source, fill);
+        // DialerActivity's window is transparent, so the page colour comes from the theme.
+        final int page = DialerInsetFill.themeColor(context, "tcx_backgroundPrimary",
+                dark ? 0xFF000000 : 0xFFFFFFFF);
+        FloatingNavigationBar.glassPanel(sheet, source, fill, page);
+        parent.setClipChildren(false); // the glass draws its shadow outside the sheet
         if (sheet.getLayoutParams() instanceof ViewGroup.MarginLayoutParams margins) {
             final int side = dp(context, SIDE_MARGIN_DP);
             margins.leftMargin = side;
