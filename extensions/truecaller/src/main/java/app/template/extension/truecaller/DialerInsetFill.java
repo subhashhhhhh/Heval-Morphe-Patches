@@ -106,7 +106,10 @@ public final class DialerInsetFill {
                     & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
             final int base = themeColor(themed, "tcx_backgroundPrimary", dark ? 0xFF000000 : 0xFFFFFFFF);
             final int strip = themeColor(themed, "tcx_backgroundTertiary", dark ? 0xFF202124 : 0xFFFFFFFF);
-            final InsetFillDrawable background = new InsetFillDrawable(base, strip, root.getPaddingBottom());
+            final boolean glass = GlassDialPad.isEnabled();
+            // A floating glass sheet ends above the gesture bar, so the strip under it is page, not sheet.
+            final InsetFillDrawable background = new InsetFillDrawable(base, glass ? base : strip,
+                    root.getPaddingBottom());
             root.setBackground(background);
             root.addOnLayoutChangeListener((view, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) -> {
                 final int padding = view.getPaddingBottom();
@@ -115,13 +118,16 @@ public final class DialerInsetFill {
                     view.invalidate();
                 }
             });
+            if (glass) {
+                GlassDialPad.install(activity, root);
+            }
         } catch (Throwable failure) {
             // A missing background only leaves the stock look; it must never break the dialer.
             Log.w(TAG, "Dial pad inset fill not applied", failure);
         }
     }
 
-    private static int themeColor(Context context, String attrName, int fallback) {
+    static int themeColor(Context context, String attrName, int fallback) {
         final Resources resources = context.getResources();
         final int attr = resources.getIdentifier(attrName, "attr", context.getPackageName());
         if (attr == 0) {

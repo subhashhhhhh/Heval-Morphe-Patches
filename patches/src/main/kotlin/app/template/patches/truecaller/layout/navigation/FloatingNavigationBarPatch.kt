@@ -51,6 +51,18 @@ internal val FLOATING_NAVIGATION_BAR_PAGE = HevalPageFeature(
     icon = "sliders",
 )
 
+// The dial pad sheet as a floating glass panel. It has no hook of its own: the floating bar's install
+// registers the activity callback that styles DialerActivity. GlassDialPad.FEATURE must match the id.
+internal val GLASS_DIAL_PAD = HevalFeature(
+    id = "truecaller.glass_dial_pad",
+    name = "Glass dial pad",
+    description = "Turns the dial pad into a floating glass panel with the navigation bar's look.",
+    category = TruecallerControlsCategory.TABS,
+    restartRequired = true,
+    default = false,
+    dependencies = listOf(FLOATING_NAVIGATION_BAR.id),
+)
+
 // A Heval Controls feature: the patch is selected by default and its switch starts off (#254), so the
 // bar stays stock until the user turns it on (install() returns at once while it is off). Everything
 // else happens at run time in the extension: it moves the inflated bar into the glass wrapper and
@@ -99,4 +111,5 @@ val floatingNavigationBarPatch = truecallerControls.featurePatch(
     // The settings page is read by the extension; it has no hook of its own.
     classDefBy("L${NAVIGATION_BAR_PAGE_CLASS.replace('.', '/')};")
     truecallerControls.register(FLOATING_NAVIGATION_BAR_PAGE)
+    truecallerControls.register(GLASS_DIAL_PAD)
 }

@@ -373,6 +373,11 @@ class TruecallerSmokeTest {
             "Tabs & buttons", page = "app.template.extension.truecaller.glass.NavigationBarPage",
             dependencies = listOf("truecaller.floating_navigation_bar"), icon = "sliders",
         ) + HevalFeature(
+            "truecaller.glass_dial_pad", "Glass dial pad",
+            "Turns the dial pad into a floating glass panel with the navigation bar's look.",
+            "Tabs & buttons", default = false, restartRequired = true,
+            dependencies = listOf("truecaller.floating_navigation_bar"),
+        ) + HevalFeature(
             "truecaller.hide_after_call_missed_contacts", "Also hide after-call for missed calls from contacts",
             "Also hides the after-call screen for missed calls from saved contacts.",
             "Contacts & business", default = false, dependencies = listOf(HIDE_AFTER_CALL_CONTACTS),

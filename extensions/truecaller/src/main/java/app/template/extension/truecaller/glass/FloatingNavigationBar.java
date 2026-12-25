@@ -2,6 +2,12 @@ package app.template.extension.truecaller.glass;
 
 import android.content.Context;
 import android.content.res.Resources;
+import android.view.ViewTreeObserver;
+import android.graphics.drawable.Drawable;
+import android.graphics.drawable.ColorDrawable;
+import android.graphics.PixelFormat;
+import android.graphics.ColorFilter;
+import android.graphics.Canvas;
 import android.content.res.XmlResourceParser;
 import android.graphics.Insets;
 import android.os.Build;
@@ -103,6 +109,91 @@ public final class FloatingNavigationBar {
         @Override
         protected void onRestoreInstanceState(Parcelable state) {
             super.onRestoreInstanceState(AbsSavedState.EMPTY_STATE);
+        }
+    }
+
+    /**
+     * Gives {@code panel} a glass background with the look set on the Navigation bar page, blurring
+     * {@code source} (a view behind it, never one of its ancestors).
+     */
+    public static void glassPanel(View panel, View source, int fill) {
+        final GlassPanel glass = new GlassPanel(panel, source, fill);
+        panel.setBackground(glass);
+        panel.setElevation(0f); // the glass draws its own shadow and edge
+        panel.addOnAttachStateChangeListener(glass);
+        if (panel.isAttachedToWindow()) {
+            glass.onViewAttachedToWindow(panel);
+        }
+    }
+
+    /** A GlassSurface as a view background, redrawn when the page behind it changes. */
+    private static final class GlassPanel extends Drawable
+            implements ViewTreeObserver.OnPreDrawListener, View.OnAttachStateChangeListener {
+
+        private final View panel;
+
+        private final View source;
+
+        private final GlassSurface surface;
+
+        private ViewTreeObserver observer;
+
+        GlassPanel(View panel, View source, int fill) {
+            this.panel = panel;
+            this.source = source;
+            final Context context = panel.getContext();
+            this.surface = new GlassSurface(context, GlassSetting.blurStrengthDp(context));
+            this.surface.setEdgeStrength(GlassConfig.fraction(FloatingBarSetting.EDGE.value(context)));
+            this.surface.setTint(new ColorDrawable(fill));
+            this.surface.setTintAlpha(GlassSetting.tintAlpha(context));
+            this.surface.setTintColor(GlassChoice.TINT.read(context));
+            this.surface.setRoundEnds(GlassChoice.hasRoundEnds(context));
+            this.surface.setRefraction(GlassSetting.refraction(context));
+            this.surface.setSheen(GlassSetting.SHINE.read(context), GlassSetting.GRAIN.read(context));
+        }
+
+        @Override
+        public void draw(Canvas canvas) {
+            this.surface.setSize(this.panel.getWidth(), this.panel.getHeight());
+            this.surface.drawBehind(canvas, this.source, this.panel);
+            this.surface.drawEdge(canvas);
+        }
+
+        @Override
+        public boolean onPreDraw() {
+            if (this.surface.backdropNeedsRedraw(this.source, this.panel)) {
+                this.panel.invalidate();
+            }
+            return true;
+        }
+
+        @Override
+        public void onViewAttachedToWindow(View view) {
+            onViewDetachedFromWindow(view);
+            this.surface.resolveBackdropColor(view);
+            this.observer = view.getViewTreeObserver();
+            this.observer.addOnPreDrawListener(this);
+        }
+
+        @Override
+        public void onViewDetachedFromWindow(View view) {
+            if (this.observer != null && this.observer.isAlive()) {
+                this.observer.removeOnPreDrawListener(this);
+            }
+            this.observer = null;
+        }
+
+        @Override
+        public void setAlpha(int alpha) {
+        }
+
+        @Override
+        public void setColorFilter(ColorFilter colorFilter) {
+        }
+
+        @Override
+        public int getOpacity() {
+            return PixelFormat.TRANSLUCENT;
         }
     }
 

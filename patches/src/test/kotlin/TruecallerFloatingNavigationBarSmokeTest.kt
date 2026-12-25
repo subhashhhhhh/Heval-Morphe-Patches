@@ -3,6 +3,7 @@ import app.template.patches.shared.hevalcontrols.HEVAL_SETTINGS_CLASS
 import app.template.patches.truecaller.layout.navigation.FLOATING_NAVIGATION_BAR
 import app.template.patches.truecaller.layout.navigation.FLOATING_NAVIGATION_BAR_CLASS
 import app.template.patches.truecaller.layout.navigation.FLOATING_NAVIGATION_BAR_PAGE
+import app.template.patches.truecaller.layout.navigation.GLASS_DIAL_PAD
 import app.template.patches.shared.hevalcontrols.HevalFeatureKind
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -171,6 +172,13 @@ class TruecallerFloatingNavigationBarSmokeTest {
         assertEquals("app.template.extension.truecaller.glass.NavigationBarPage", FLOATING_NAVIGATION_BAR_PAGE.page)
         assertEquals(listOf(FLOATING_NAVIGATION_BAR.id), FLOATING_NAVIGATION_BAR_PAGE.dependencies)
         assertFalse(FLOATING_NAVIGATION_BAR_PAGE.default, "a page row is never on")
+        // The dial pad switch: off until turned on, needs the bar, and its class is merged with the same id.
+        assertEquals(listOf(FLOATING_NAVIGATION_BAR.id), GLASS_DIAL_PAD.dependencies)
+        assertFalse(GLASS_DIAL_PAD.default, "the glass dial pad starts off")
+        assertTrue(
+            byType.getValue("Lapp/template/extension/truecaller/GlassDialPad;").methods.any { GLASS_DIAL_PAD.id in it.strings() },
+            "GlassDialPad does not read the ${GLASS_DIAL_PAD.id} switch",
+        )
         val pageClass = "L" + FLOATING_NAVIGATION_BAR_PAGE.page.replace('.', '/') + ";"
         // The plain factory, and the one that takes the Patch settings screen's colours (2026-12-23).
         val factory = listOf("Landroid/app/Activity;", "Ljava/lang/Runnable;", "Ljava/lang/Runnable;")
@@ -183,8 +191,8 @@ class TruecallerFloatingNavigationBarSmokeTest {
             "the page class is merged with both public static create(Activity, Runnable, Runnable[, int[]]): View",
         )
 
-        // Only this feature patch is applied, so the registry holds exactly its record and that of the
-        // Navigation bar page it registers (#260), in registration order.
+        // Only this feature patch is applied, so the registry holds exactly its record and those of the
+        // Navigation bar page (#260) and the Glass dial pad switch it registers, in registration order.
         val registry = byType.getValue(HEVAL_REGISTRY_CLASS).methods.single { it.name == "encoded" }.instructions()
         assertTrue(
             registry.getOrNull(0)?.opcode == Opcode.CONST_STRING_JUMBO && registry.getOrNull(1)?.opcode == Opcode.RETURN_OBJECT,
@@ -192,7 +200,7 @@ class TruecallerFloatingNavigationBarSmokeTest {
         )
         val encoded = ((registry[0] as ReferenceInstruction).reference as StringReference).string
         assertEquals(
-            encodeRegistry(listOf(FLOATING_NAVIGATION_BAR_PAGE, FLOATING_NAVIGATION_BAR)),
+            encodeRegistry(listOf(FLOATING_NAVIGATION_BAR_PAGE, GLASS_DIAL_PAD, FLOATING_NAVIGATION_BAR)),
             encoded,
             "Registry.encoded()",
         )
@@ -223,7 +231,9 @@ class TruecallerFloatingNavigationBarSmokeTest {
 
         // 1. Exactly one install call in app code, and it is in TruecallerInit.onCreate.
         val callers = classes.filter { !it.type.startsWith(FNB_GLASS_PACKAGE) }.flatMap { cls ->
-            cls.methods.filter { m -> m.instructions().any { it.methodRef()?.definingClass == FLOATING_NAVIGATION_BAR_CLASS } }
+            cls.methods.filter { m ->
+                m.instructions().any { it.methodRef()?.let { ref -> ref.definingClass == FLOATING_NAVIGATION_BAR_CLASS && ref.name == "install" } == true }
+            }
         }
         assertEquals(listOf("$FNB_TRUECALLER_INIT->onCreate"), callers.map { "${it.definingClass}->${it.name}" }, "install call sites")
 
