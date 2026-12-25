@@ -1128,7 +1128,10 @@ class TruecallerSmokeTest {
             (install as FiveRegisterInstruction).registerCount == 1 && install.registerC == bar
         ) { "TruecallerInit.onCreate does not pass the bar (v$bar) to FloatingNavigationBar.install after the store; got ${install.opcode} ${install.call()}" }
         val barStrings = (byType[FLOATING_BAR] ?: error("$FLOATING_BAR not merged")).methods.flatMap { it.strings() }
-        check("floatingToolbarGradient" in barStrings && "bottom_bar_revamp_divider" in barStrings) { "the floating toolbar shade is not hidden (#262)" }
+        check("floatingToolbarGradient" in barStrings && "bottom_bar_revamp_divider" in barStrings &&
+            "floatingToolbarGroup" in barStrings && "floating_action_button" in barStrings) {
+            "the floating toolbar group and shade are not hidden / the dial pad button is not taken over (#262)"
+        }
         check("truecaller.floating_navigation_bar_hide_labels" !in barStrings) { "the replaced Hide labels switch is still read" }
         val installChecked = byType.getValue(FLOATING_BAR).methods.single { it.name == "installChecked" }
         check(installChecked.instructions().any { it.call()?.definingClass == "${GLASS_PACKAGE}GlassPreview;" && it.call()?.name == "remember" }) {

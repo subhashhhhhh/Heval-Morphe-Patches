@@ -17,6 +17,7 @@ import android.widget.FrameLayout;
 import org.xmlpull.v1.XmlPullParser;
 
 import app.template.extension.hevalcontrols.HevalSettings;
+import app.template.extension.truecaller.DialerInsetFill;
 
 /**
  * "Floating navigation bar": Truecaller's bottom tabs in a floating glass bar over the page (the
@@ -66,16 +67,23 @@ public final class FloatingNavigationBar {
      * Views that sat above the stock bar and are lifted above the floating one by their bottom
      * margin. "container" (GONE in stock) was constrained to the top of the bar through
      * bottom_bar_barrier; that barrier now resolves to the screen bottom, so it is lifted too.
+     * The dial pad button is no longer lifted: it is kept offscreen as the click target of the
+     * glass dial pad button beside the bar.
      */
-    static final String[] LIFTED_IDS = {
-            "floating_action_button", "toastTextView", "floatingToolbarGroup", "container" };
+    static final String[] LIFTED_IDS = { "toastTextView", "container" };
 
     /**
-     * The stock bar's top divider line, which has no place on a floating bar, and the dark shade
-     * (#262) at the bottom of floatingToolbarGroup (a FrameLayout lifted above the bar; the shade is a
-     * plain View with background_floating_toolbar_gradient that sat over the stock bar's top edge).
+     * The stock bar's top divider line, which has no place on a floating bar, and the floating
+     * toolbar group above the bar. The group holds the Recents / Contacts / Favorites quick bar
+     * (compose_floating_toolbar) and the dark shade (#262) at its bottom (floatingToolbarGradient).
+     * The quick bar is removed: the glass dial pad button beside the bar replaces the group's dial
+     * pad button, and the dark shade has nothing left to sit over.
      */
-    static final String[] HIDDEN_IDS = { "bottom_bar_revamp_divider", "floatingToolbarGradient" };
+    static final String[] HIDDEN_IDS = {
+            "bottom_bar_revamp_divider", "floatingToolbarGradient", "floatingToolbarGroup" };
+
+    /** The stock dial pad button: kept in the tree, hidden and offscreen, as the glass button's click target. */
+    static final String DIALER_ID = "floating_action_button";
 
     private FloatingNavigationBar() {
     }
@@ -135,6 +143,7 @@ public final class FloatingNavigationBar {
                 GlassConfig.firstFound(id(resources, ICON_ID, pkg)),
                 GlassConfig.firstFound(id(resources, LABEL_ID, pkg)),
                 GlassConfig.firstFound(id(resources, SOURCE_ID, pkg), id(resources, SOURCE_FALLBACK_ID, pkg)));
+        final View dialer = parent.findViewById(id(resources, DIALER_ID, pkg));
         glass.setId(View.generateViewId());
         final View placeholder = new PlaceholderView(context);
         placeholder.setId(barId);
@@ -153,6 +162,8 @@ public final class FloatingNavigationBar {
             throw failure;
         }
 
+        glass.useDialerSource(dialer);
+        DialerInsetFill.install(context);
         final BottomSpace space = new BottomSpace(glass, parent, placeholder, ids(resources, LIFTED_IDS, pkg),
                 ids(resources, HIDDEN_IDS, pkg));
         final int gap = GlassUnits.dp(context, GlassConfig.SYSTEM_BAR_GAP_DP);

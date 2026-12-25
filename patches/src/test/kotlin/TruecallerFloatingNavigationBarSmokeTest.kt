@@ -45,7 +45,8 @@ private val FNB_GLASS_CLASSES = listOf(
     "BehaviourSetting", "HideOnScroll", "ScrollHiding",
     // #260 Hide on scroll on Compose pages: the window's touches (2026-12-24).
     "FingerScroll", "TouchWatch",
-    // Readable tab colours on Light/Dark glass; the search button class (unused on Truecaller) (2026-12-18).
+    // Readable tab colours on Light/Dark glass; the round button beside the bar, the dial pad button
+    // on Truecaller (2026-12-18, 2026-12-25).
     "GlassInk", "GlassSearchButton",
     // The view under the stock bar's id that must not take its saved state (#304).
     "FloatingNavigationBar\$PlaceholderView",
