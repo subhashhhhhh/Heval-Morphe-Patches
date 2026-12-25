@@ -4,6 +4,8 @@ import app.template.patches.truecaller.layout.navigation.FLOATING_NAVIGATION_BAR
 import app.template.patches.truecaller.layout.navigation.FLOATING_NAVIGATION_BAR_CLASS
 import app.template.patches.truecaller.layout.navigation.FLOATING_NAVIGATION_BAR_PAGE
 import app.template.patches.truecaller.layout.navigation.GLASS_DIAL_PAD
+import app.template.patches.truecaller.layout.navigation.GLASS_PANELS_PAGE
+import app.template.patches.truecaller.layout.navigation.GLASS_SEARCH_BAR
 import app.template.patches.shared.hevalcontrols.HevalFeatureKind
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -200,7 +202,7 @@ class TruecallerFloatingNavigationBarSmokeTest {
         )
         val encoded = ((registry[0] as ReferenceInstruction).reference as StringReference).string
         assertEquals(
-            encodeRegistry(listOf(FLOATING_NAVIGATION_BAR_PAGE, GLASS_DIAL_PAD, FLOATING_NAVIGATION_BAR)),
+            encodeRegistry(listOf(FLOATING_NAVIGATION_BAR_PAGE, GLASS_DIAL_PAD, GLASS_SEARCH_BAR, GLASS_PANELS_PAGE, FLOATING_NAVIGATION_BAR)),
             encoded,
             "Registry.encoded()",
         )

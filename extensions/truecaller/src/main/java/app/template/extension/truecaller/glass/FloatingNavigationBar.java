@@ -24,6 +24,7 @@ import org.xmlpull.v1.XmlPullParser;
 
 import app.template.extension.hevalcontrols.HevalSettings;
 import app.template.extension.truecaller.DialerInsetFill;
+import app.template.extension.truecaller.GlassPanelSetting;
 
 /**
  * "Floating navigation bar": Truecaller's bottom tabs in a floating glass bar over the page (the
@@ -114,9 +115,13 @@ public final class FloatingNavigationBar {
 
     /**
      * Gives {@code panel} a glass background with the look set on the Navigation bar page, blurring
-     * {@code source} (a view behind it, never one of its ancestors) over the page colour {@code page}.
+     * {@code source} (a view behind it, never one of its ancestors, or null when nothing is) over the
+     * page colour {@code page}. A second call for the same panel changes nothing.
      */
     public static void glassPanel(View panel, View source, int fill, int page) {
+        if (panel.getBackground() instanceof GlassPanel) {
+            return;
+        }
         final GlassPanel glass = new GlassPanel(panel, source, fill, page);
         panel.setBackground(glass);
         panel.setElevation(0f); // the glass draws its own shadow and edge
@@ -130,8 +135,6 @@ public final class FloatingNavigationBar {
     private static final class GlassPanel extends Drawable
             implements ViewTreeObserver.OnPreDrawListener, View.OnAttachStateChangeListener {
 
-        private static final int PANEL_MIN_OPACITY_PERCENT = 50;
-
         private final View panel;
 
         private final View source;
@@ -144,14 +147,13 @@ public final class FloatingNavigationBar {
             this.panel = panel;
             this.source = source;
             final Context context = panel.getContext();
-            this.surface = new GlassSurface(context, GlassSetting.blurStrengthDp(context));
+            this.surface = new GlassSurface(context, GlassPanelSetting.BLUR.read(context));
             this.surface.setEdgeStrength(GlassConfig.fraction(FloatingBarSetting.EDGE.value(context)));
             this.surface.setTint(new ColorDrawable(fill));
             this.surface.setBackdropColor(page);
             // The text on a panel keeps the app's colours, so the tint follows the app's theme (never the
-            // bar's Light or Dark choice) and stays solid enough to read numbers over a list.
-            this.surface.setTintAlpha(Math.max(GlassSetting.tintAlpha(context),
-                    GlassSetting.tintAlpha(PANEL_MIN_OPACITY_PERCENT)));
+            // bar's Light or Dark choice). Panels hold text over a list, so they have their own opacity.
+            this.surface.setTintAlpha(GlassSetting.tintAlpha(GlassPanelSetting.OPACITY.read(context)));
             this.surface.setRoundEnds(GlassChoice.hasRoundEnds(context));
             this.surface.setRefraction(GlassSetting.refraction(context));
             // No shine: made for a small bar, it turns into a grey gradient on a large panel.
